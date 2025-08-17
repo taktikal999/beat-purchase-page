@@ -1,0 +1,119 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Purchase Beat - Choose Lease</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <!-- Replace client-id below with your PayPal Client ID (sandbox or live) -->
+  <script src="https://www.paypal.com/sdk/js?client-id=AddhNSP29a67lTsz__JkU5cFNa6TwryH9zNP1DmWKL7z5Aumi4v24MNn9Cta9R_osRhZsFMJNNx1o2WW&currency=USD"></script>
+
+  <style>
+    body { font-family: Arial, sans-serif; max-width:800px; margin:2rem auto; padding:0 1rem; }
+    h1 { margin-bottom: 0.5rem; }
+    .option { border:1px solid #ddd; padding:14px; margin-bottom:14px; border-radius:6px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .left { flex:1; }
+    .price { font-weight:700; font-size:1.25rem; margin-bottom:6px; }
+    .note { color:#444; font-size:0.95rem; margin-bottom:8px; }
+    .small { color:#666; font-size:0.85rem; }
+    #footer { margin-top:18px; color:#666; font-size:0.9rem; }
+  </style>
+</head>
+<body>
+  <h1>Choose a Lease</h1>
+  <p class="small">Select one of the lease options below. You will be taken to PayPal to complete the purchase.</p>
+
+  <div class="option" data-amount="29.99" id="opt-standard">
+    <div class="left">
+      <div class="price">$29.99</div>
+      <div class="note">Standard Lease</div>
+      <div class="small">Use for limited streaming / non-exclusive use</div>
+    </div>
+    <div id="paypal-button-standard"></div>
+  </div>
+
+  <div class="option" data-amount="59.99" id="opt-premium">
+    <div class="left">
+      <div class="price">$59.99</div>
+      <div class="note">Premium Lease</div>
+      <div class="small">Extended usage rights</div>
+    </div>
+    <div id="paypal-button-premium"></div>
+  </div>
+
+  <div class="option" data-amount="99.99" id="opt-unlimited">
+    <div class="left">
+      <div class="price">$99.99</div>
+      <div class="note">Unlimited Lease</div>
+      <div class="small">Unlimited non-exclusive use</div>
+    </div>
+    <div id="paypal-button-unlimited"></div>
+  </div>
+
+  <div class="option" data-amount="299.99" id="opt-exclusive">
+    <div class="left">
+      <div class="price">$299.99</div>
+      <div class="note">Exclusive</div>
+      <div class="small">Full exclusive rights — beat will be removed from public sale</div>
+    </div>
+    <div id="paypal-button-exclusive"></div>
+  </div>
+
+  <div id="footer">
+    <p>Beat ID: <span id="trackId">unknown</span></p>
+    <p>If you want an invoice/receipt emailed to you, use your PayPal settings at checkout.</p>
+  </div>
+
+  <script>
+    // Set your return url here (where PayPal redirects after checkout)
+    const RETURN_URL = "https://example.com/return"; // <- replace with your real return URL
+
+    // Try to read "track" query param (so monitors.py can pass ?track=SAFE_BASENAME)
+    function trackParam() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        return params.get('track') || '';
+      } catch (e) {
+        return '';
+      }
+    }
+    const track = trackParam();
+    document.getElementById('trackId').textContent = track || 'not specified';
+
+    // helper to render PayPal buttons into domId
+    function renderButton(domId, amount, label) {
+      paypal.Buttons({
+        style: { layout: 'vertical', color: 'gold', shape: 'rect', label: 'paypal' },
+        createOrder: function(data, actions) {
+          // create client-side order for immediate checkout
+          return actions.order.create({
+            purchase_units: [{
+              amount: { value: amount.toString() },
+              description: `${label} - Beat purchase${track ? ' ('+track+')' : ''}`
+            }],
+            application_context: {
+              return_url: RETURN_URL
+            }
+          });
+        },
+        onApprove: function(data, actions) {
+          // capture (client-side)
+          return actions.order.capture().then(function(details) {
+            // Redirect to return page with small query info
+            window.location = RETURN_URL + "?orderId=" + encodeURIComponent(data.orderID) + "&status=completed" + (track ? "&track=" + encodeURIComponent(track) : "");
+          });
+        },
+        onError: function(err) {
+          alert("PayPal error: " + (err && err.message ? err.message : err));
+          console.error("PayPal error:", err);
+        }
+      }).render('#' + domId);
+    }
+
+    // Render the four buttons
+    renderButton('paypal-button-standard', 29.99, 'Standard Lease');
+    renderButton('paypal-button-premium', 59.99, 'Premium Lease');
+    renderButton('paypal-button-unlimited', 99.99, 'Unlimited Lease');
+    renderButton('paypal-button-exclusive', 299.99, 'Exclusive');
+  </script>
+</body>
+</html>
